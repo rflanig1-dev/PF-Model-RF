@@ -138,6 +138,29 @@ def capm_alpha_beta(portfolio_returns, market_returns):
         "beta": beta,
         "r2": r2,
     }
+def calculate_holding_period_beta(returns, market_returns, transactions):
+    betas = {}
+
+    for ticker in returns.columns:
+        first_buy = transactions[transactions["ticker"] == ticker]["date"].min()
+
+        if pd.isna(first_buy):
+            continue
+
+        asset = returns[ticker].loc[first_buy:]
+        market = market_returns.loc[first_buy:]
+
+        df = pd.concat([asset, market], axis=1).dropna()
+        df.columns = ["asset", "mkt"]
+
+        if len(df) < 30:
+            betas[ticker] = np.nan
+            continue
+        cov = df["asset"].cov(df["mkt"])
+        var_mkt = df["mkt"].var()
+        betas[ticker] = cov / var_mkt if var_mkt != 0 else np.nan
+
+    return betas
 
 # --- Historical & parametric VaR/CVaR ---
 def var_historical(return_series, level=0.05):
